@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kho tàng truyện cổ</title>
+<title>Kể chuyện con nghe</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kho tàng truyện">
+<meta name="apple-mobile-web-app-title" content="Kể chuyện con nghe">
 <style>
 :root{--bg:#fbf8f3;--card:#fff;--text:#2b2620;--muted:#7a6f63;--accent:#b5562b;--border:#e8e0d4;--chip:#f1ebe2}
 @media (prefers-color-scheme:dark){:root{--bg:#1d1a17;--card:#27231f;--text:#f2ece4;--muted:#a79c8e;--accent:#e08a5f;--border:#3a342e;--chip:#322d28}}
@@ -84,7 +84,7 @@ h3{font-size:16px;margin:24px 0 12px;padding-top:16px;border-top:1px solid var(-
 </head>
 <body>
 <header>
-  <h1>Kho tàng truyện cổ</h1>
+  <h1>Kể chuyện con nghe</h1>
   <nav>
     <button data-tab="library" class="on">Thư viện</button>
     <button data-tab="music">Nhạc</button>
@@ -137,7 +137,7 @@ h3{font-size:16px;margin:24px 0 12px;padding-top:16px;border-top:1px solid var(-
       <div class="stat"><b id="s-read">0</b><span>Đã đọc</span></div>
       <div class="stat"><b id="s-pct">0%</b><span>Hoàn thành</span></div>
     </div>
-    <div class="bar"><i id="s-bar" style="width:0%"></i></div>
+    <div class="bar" hidden style="display:none"><i id="s-bar" style="width:0%"></i></div>
     <div id="s-cats"></div>
   </section>
 
@@ -163,8 +163,10 @@ h3{font-size:16px;margin:24px 0 12px;padding-top:16px;border-top:1px solid var(-
   <section class="view" id="v-add">
     <div id="add-locked" class="empty">Chỉ chủ sở hữu app mới thêm được truyện và danh mục.</div>
     <form id="f-add" novalidate style="display:none">
-      <div class="field"><label for="a-title">Tên truyện</label><input id="a-title" maxlength="120"><div class="err" data-err="title"></div></div>
-      <div class="field"><label for="a-cat">Danh mục</label><select id="a-cat"></select><div class="err" data-err="cat"></div></div>
+      <div style="display:flex;gap:10px">
+        <div class="field" style="flex:3;min-width:0"><label for="a-title">Tên truyện</label><input id="a-title" maxlength="120"><div class="err" data-err="title"></div></div>
+        <div class="field" style="flex:2;min-width:0"><label for="a-cat">Danh mục</label><select id="a-cat"></select><div class="err" data-err="cat"></div></div>
+      </div>
       <div class="field">
         <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:6px">
           <label for="a-body" style="margin:0">Nội dung</label>
@@ -339,7 +341,8 @@ function renderStats(){
   if (orphan.length) rows.push({name:'Khác', list:orphan});
   $('s-cats').innerHTML = rows.map(r => {
     const n = r.list.filter(s => readIds.has(s.id)).length;
-    return `<div class="cat-row"><span>${esc(r.name)}</span><span class="meta">${n}/${r.list.length} đã đọc</span></div>`;
+    const p = r.list.length ? Math.round(n / r.list.length * 100) : 0;
+    return `<div style="padding:10px 0 2px;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:15px"><span>${esc(r.name)}</span><span class="meta">${n}/${r.list.length} đã đọc · <b style="color:var(--accent)">${p}%</b></span></div><div class="bar" style="height:6px;margin:6px 0 8px"><i style="width:${p}%"></i></div></div>`;
   }).join('');
 }
 
@@ -900,7 +903,7 @@ function renderMu(){
 }
 function setMeta(i){
   try {
-    if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({title:SONGS[i].title, artist:'Nhạc ru cho bé', album:'Kho tàng truyện cổ'});
+    if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({title:SONGS[i].title, artist:'Nhạc ru cho bé', album:'Kể chuyện con nghe'});
   } catch(_){}
 }
 function start(i){
