@@ -96,7 +96,8 @@ h3{font-size:16px;margin:24px 0 12px;padding-top:16px;border-top:1px solid var(-
   <div class="status" id="status">Đang tải truyện...</div>
 
   <section class="view on" id="v-library">
-    <div class="chips" id="chips" style="margin-top:4px"></div>
+    <input id="q" type="search" placeholder="Gõ tên truyện để tìm, có dấu hay không dấu đều được" autocomplete="off" aria-label="Tìm truyện theo tên" style="margin:4px 0 12px">
+    <div class="chips" id="chips"></div>
     <div class="letters" id="letters"></div>
     <div class="seg" id="read-filter" style="margin-bottom:14px" role="group" aria-label="Lọc theo trạng thái đọc"><button type="button" data-r="all">Tất cả</button><button type="button" data-r="unread">Chưa đọc</button><button type="button" data-r="read">Đã đọc</button></div>
     <div id="list"></div>
@@ -236,12 +237,15 @@ function renderChips(){
 }
 
 function renderList(){
-  const inCat = stories.filter(s => (state.cat === 'all' || s.cat === state.cat) && (state.read === 'all' || (state.read === 'read') === readIds.has(s.id)));
+  const qn = normVN(state.q);
+  const sc = new Map();
+  if (qn) stories.forEach(s => sc.set(s.id, matchScore(s.title, qn)));
+  const inCat = stories.filter(s => (state.cat === 'all' || s.cat === state.cat) && (state.read === 'all' || (state.read === 'read') === readIds.has(s.id)) && (!qn || sc.get(s.id) >= 0));
   renderLetters(inCat);
   if (!storiesLive && !stories.length){ $('list').innerHTML = ''; return; }
   let items = inCat.filter(s => !state.letter || firstLetter(s.title) === state.letter);
-  items.sort((a, b) => String(a.title).localeCompare(String(b.title), 'vi'));
-  if (!items.length){ $('list').innerHTML = `<div class="empty">${stories.length ? (state.read === 'read' ? 'Chưa có truyện nào đã đọc ở đây.' : state.read === 'unread' ? 'Bạn đã đọc hết truyện ở đây.' : 'Không có truyện nào phù hợp.') : 'Kho tàng chưa có truyện nào. Hãy thêm truyện ở thẻ "Thêm mới".'}</div>`; return; }
+  items.sort((a, b) => (qn ? sc.get(b.id) - sc.get(a.id) : 0) || String(a.title).localeCompare(String(b.title), 'vi'));
+  if (!items.length){ $('list').innerHTML = `<div class="empty">${qn ? `Không tìm thấy truyện nào giống "${esc(state.q.trim())}".` : stories.length ? (state.read === 'read' ? 'Chưa có truyện nào đã đọc ở đây.' : state.read === 'unread' ? 'Bạn đã đọc hết truyện ở đây.' : 'Không có truyện nào phù hợp.') : 'Kho tàng chưa có truyện nào. Hãy thêm truyện ở thẻ "Thêm mới".'}</div>`; return; }
   const pages = Math.ceil(items.length / PER_PAGE);
   if (state.page > pages) state.page = pages;
   if (state.page < 1) state.page = 1;
@@ -253,6 +257,38 @@ function renderList(){
     </button>`).join('') + pagerHtml(pages, items.length);
   const pager = document.getElementById('pager'), on = pager && pager.querySelector('.pg.on');
   if (pager && on) pager.scrollLeft = Math.max(0, on.offsetLeft - pager.clientWidth / 2 + on.offsetWidth / 2);
+}
+
+function normVN(s){
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đð]/g, 'd').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function editDist(a, b, max){
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({length: b.length + 1}, (_, j) => j);
+  for (let i = 1; i <= a.length; i++){
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++){
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cur[j] < best) best = cur[j];
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function matchScore(title, qn){
+  const t = normVN(title);
+  if (t.startsWith(qn)) return 100;
+  if (t.includes(qn)) return 80;
+  const tw = t.split(' ');
+  let score = 0;
+  for (const w of qn.split(' ')){
+    if (tw.includes(w)) score += 10;
+    else if (tw.some(x => x.startsWith(w))) score += 7;
+    else if (w.length >= 3 && tw.some(x => editDist(w, x, w.length >= 6 ? 2 : 1) <= (w.length >= 6 ? 2 : 1))) score += 4;
+    else return -1;
+  }
+  return score;
 }
 
 function wordCount(t){
@@ -548,6 +584,13 @@ $('list').addEventListener('click', e => {
   }
   const c = e.target.closest('.card');
   if (c) openStory(c.dataset.id);
+});
+state.q = '';
+$('q').addEventListener('input', e => {
+  state.q = e.target.value;
+  state.page = 1;
+  if (state.q.trim()) state.letter = '';
+  renderList();
 });
 $('letters').addEventListener('click', e => {
   const b = e.target.closest('button[data-l]');
