@@ -104,7 +104,7 @@ h3{font-size:16px;margin:24px 0 12px;padding-top:16px;border-top:1px solid var(-
   </section>
 
   <section class="view" id="v-reader">
-    <div class="row" id="back-row" style="position:sticky;top:var(--hh,96px);z-index:1;background:var(--bg);padding:8px 0;margin:-8px 0 4px"><button class="btn" id="back">← Quay lại</button></div>
+    <div class="row" id="back-row" style="position:sticky;top:var(--hh,96px);z-index:1;background:var(--bg);padding:8px 0;margin:-8px 0 4px"><button class="btn" id="back">← Về thư viện</button></div>
     <div id="reader-wrap" class="fs-m">
       <div class="meta" id="r-cat"></div>
       <h2 id="r-title"></h2>
@@ -127,7 +127,6 @@ h3{font-size:16px;margin:24px 0 12px;padding-top:16px;border-top:1px solid var(-
       <div class="body" id="r-body"></div>
       <div class="row" id="r-end" style="flex-wrap:wrap;margin:8px 0 24px;padding-top:16px;border-top:1px solid var(--border)">
         <button class="btn primary" id="toggle-read"></button>
-        <button class="btn" id="back2" type="button">← Về thư viện</button>
       </div>
     </div>
   </section>
@@ -145,7 +144,7 @@ h3{font-size:16px;margin:24px 0 12px;padding-top:16px;border-top:1px solid var(-
   <section class="view" id="v-music">
     <div class="player">
       <div class="now" id="mu-now">Chọn một bài để phát</div>
-      <div class="meta" id="mu-desc">Nhạc ru không lời cho bé</div>
+      <div class="meta" id="mu-desc"></div>
       <div class="ctrls">
         <button class="ic" id="mu-prev" type="button" aria-label="Bài trước"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
         <button class="ic big" id="mu-play" type="button" aria-label="Phát"><svg viewBox="0 0 24 24"><path id="mu-icon" d="M8 5v14l11-7z"/></svg></button>
@@ -158,7 +157,7 @@ h3{font-size:16px;margin:24px 0 12px;padding-top:16px;border-top:1px solid var(-
     <div class="opt"><span>Hẹn giờ tắt</span><div class="seg" id="mu-sleep"><button type="button" data-s="0">Tắt</button><button type="button" data-s="15">15 phút</button><button type="button" data-s="30">30</button><button type="button" data-s="60">60</button></div></div>
     <div class="meta" id="mu-left" style="text-align:right;margin:-6px 0 12px;min-height:18px"></div>
     <div id="mu-list"></div>
-    <div class="meta" style="margin-top:8px;line-height:1.5">5 bài đầu là nhạc không lời do app tự tạo ngay trên máy, gồm bài tự sáng tác và giai điệu cổ điển, dân gian đã hết bản quyền. Các bài sau do chủ app tải lên. Nhạc vẫn phát khi chuyển sang thẻ khác.</div>
+    
   </section>
 
   <section class="view" id="v-add">
@@ -569,7 +568,6 @@ $('del').addEventListener('click', async e => {
 });
 
 $('back').addEventListener('click', () => { ttsStop(); state.current = null; showView('library'); });
-$('back2').addEventListener('click', () => { ttsStop(); state.current = null; showView('library'); });
 
 $('seg').addEventListener('click', e => {
   const b = e.target.closest('button[data-fs]');
@@ -861,8 +859,8 @@ function wavBuf(x){
   for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767 | 0, true);
   return ab;
 }
-SONGS.forEach((s, i) => { s.key = 'b' + i; });
-const BUILTIN = SONGS.length, audio = new Audio(), urls = {};
+SONGS.length = 0;
+const BUILTIN = 0, audio = new Audio(), urls = {};
 let N = SONGS.length, mdb = null, assets = null;
 audio.preload = 'auto';
 const toUrl = x => URL.createObjectURL(new Blob([wavBuf(x)], {type:'audio/wav'}));
@@ -895,8 +893,8 @@ function renderMu(){
   $('mu-play').setAttribute('aria-label', on ? 'Tạm dừng' : 'Phát');
   const s = SONGS[cur];
   $('mu-now').textContent = s ? s.title : 'Chọn một bài để phát';
-  $('mu-desc').textContent = s ? s.desc : 'Nhạc ru không lời cho bé';
-  $('mu-list').innerHTML = SONGS.map((x, i) => `<button class="card ${i === cur ? 'playing' : ''}" data-i="${i}"><div class="t">${esc(x.title)}${i === cur ? `<span class="badge">${on ? 'Đang phát' : 'Tạm dừng'}</span>` : ''}</div><div class="meta">${esc(x.desc)}</div></button>`).join('');
+  $('mu-desc').textContent = s ? s.desc : '';
+  $('mu-list').innerHTML = SONGS.map((x, i) => `<button class="card ${i === cur ? 'playing' : ''}" data-i="${i}"><div class="t">${esc(x.title)}${i === cur ? `<span class="badge">${on ? 'Đang phát' : 'Tạm dừng'}</span>` : ''}</div><div class="meta">${esc(x.desc)}</div></button>`).join('') || '<div class="empty">Chưa có bài nhạc nào.</div>';
   document.querySelectorAll('#mu-mode button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
   document.querySelectorAll('#mu-sleep button').forEach(b => b.classList.toggle('on', Number(b.dataset.s) === sleepMin));
 }
@@ -917,6 +915,7 @@ function start(i){
   renderMu();
 }
 function playSong(i, gesture){
+  if (!SONGS[i]) return;
   cur = i; real = false;
   $('mu-prog').style.width = '0%';
   if (urls[SONGS[i].key]){ start(i); return; }
@@ -998,7 +997,7 @@ try {
 renderMu();
 
 (() => {
-  const up = [{"title": "Nhạc ru bé Hạnh Phúc", "url": "music/nhac-ru-be-hanh-phuc.mp3"}];
+  const up = [{"title": "Nhạc ru bé Hạnh Phúc", "url": "music/nhac-ru-be-hanh-phuc.mp3"}, {"title": "Rùa ơi đến đây chơi", "url": "music/rua-oi-den-day-choi.mp3"}];
   SONGS.splice(BUILTIN, SONGS.length - BUILTIN, ...up.map((s, i) => ({key:'w' + i, id:'w' + i, title:s.title, desc:'Nhạc ru', url:s.url})));
   N = SONGS.length;
   renderMu();
