@@ -997,7 +997,7 @@ try {
 renderMu();
 
 (() => {
-  const up = [{"title": "Nhạc ru bé Hạnh Phúc", "url": "music/nhac-ru-be-hanh-phuc.mp3"}, {"title": "Rùa ơi đến đây chơi", "url": "music/rua-oi-den-day-choi.mp3"}];
+  const up = [{"title": "Nhạc ru bé Hạnh Phúc", "url": "music/nhac-ru-be-hanh-phuc.mp3"}, {"title": "Rùa ơi đến đây chơi", "url": "music/rua-oi-den-day-choi.mp3"}, {"title": "Giấc ngủ ngon của em bé", "url": "music/giac-ngu-ngon-cua-em-be.mp3"}, {"title": "Bé ơi ngủ ngon nhé", "url": "music/be-oi-ngu-ngon-nhe.flac"}];
   SONGS.splice(BUILTIN, SONGS.length - BUILTIN, ...up.map((s, i) => ({key:'w' + i, id:'w' + i, title:s.title, desc:'Nhạc ru', url:s.url})));
   N = SONGS.length;
   renderMu();
